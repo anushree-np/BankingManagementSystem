@@ -29,7 +29,7 @@ export default function CustomerDashboard() {
 
       // 🔹 Account
       const accSnap = await getDocs(
-        query(collection(privateDb, "accounts"), where("userId", "==", u.uid))
+        query(collection(privateDb, "accounts"), where("userId", "==", u.uid)),
       );
 
       if (!accSnap.empty) {
@@ -44,10 +44,16 @@ export default function CustomerDashboard() {
         // 🔹 Transactions
         const [sentSnap, recvSnap] = await Promise.all([
           getDocs(
-            query(collection(privateDb, "transactions"), where("from", "==", acctNum))
+            query(
+              collection(privateDb, "transactions"),
+              where("from", "==", acctNum),
+            ),
           ),
           getDocs(
-            query(collection(privateDb, "transactions"), where("to", "==", acctNum))
+            query(
+              collection(privateDb, "transactions"),
+              where("to", "==", acctNum),
+            ),
           ),
         ]);
 
@@ -65,8 +71,7 @@ export default function CustomerDashboard() {
 
         const all = [...sent, ...recv].sort(
           (a, b) =>
-            (b.createdAt?.toMillis?.() || 0) -
-            (a.createdAt?.toMillis?.() || 0)
+            (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0),
         );
 
         setTransactions(all);
@@ -123,9 +128,7 @@ export default function CustomerDashboard() {
         <div className="topnav-actions">
           <span className="topnav-user">
             Hello,{" "}
-            <strong>
-              {userData?.name || user?.email?.split("@")[0]}
-            </strong>
+            <strong>{userData?.name || user?.email?.split("@")[0]}</strong>
           </span>
 
           <button
@@ -152,27 +155,20 @@ export default function CustomerDashboard() {
               <div className="account-type">Savings Account</div>
 
               <div className="account-number">
-                {account.accountNumber
-                  ?.replace(/(.{4})/g, "$1 ")
-                  .trim()}
+                {account.accountNumber?.replace(/(.{4})/g, "$1 ").trim()}
               </div>
 
-              <div className="account-balance-label">
-                Available Balance
-              </div>
+              <div className="account-balance-label">Available Balance</div>
 
               <div className="account-balance-amount">
                 ₹
-                {Number(balance ?? account.balance).toLocaleString(
-                  "en-IN",
-                  { minimumFractionDigits: 2 }
-                )}
+                {Number(balance ?? account.balance).toLocaleString("en-IN", {
+                  minimumFractionDigits: 2,
+                })}
               </div>
 
               <div className="account-card-footer">
-                <span className="account-status-chip">
-                  ● {account.status}
-                </span>
+                <span className="account-status-chip">● {account.status}</span>
 
                 {/* 🔥 FIXED */}
                 <span className="account-bank-name">
@@ -217,9 +213,7 @@ export default function CustomerDashboard() {
             <div className="stat-card">
               <div className="stat-icon stat-icon-walnut">🔁</div>
               <div className="stat-label">Transactions</div>
-              <div className="stat-value">
-                {transactions.length}
-              </div>
+              <div className="stat-value">{transactions.length}</div>
             </div>
           </div>
         )}
@@ -231,9 +225,7 @@ export default function CustomerDashboard() {
 
             <div>
               <div className="section-header">
-                <h2 className="section-title">
-                  Recent Transactions
-                </h2>
+                <h2 className="section-title">Recent Transactions</h2>
 
                 <button
                   className="btn btn-secondary btn-sm"
@@ -255,9 +247,7 @@ export default function CustomerDashboard() {
                       <div className="tx-left">
                         <div
                           className={`tx-icon ${
-                            tx.dir === "out"
-                              ? "tx-icon-out"
-                              : "tx-icon-in"
+                            tx.dir === "out" ? "tx-icon-out" : "tx-icon-in"
                           }`}
                         >
                           {tx.dir === "out" ? "↑" : "↓"}
@@ -284,15 +274,11 @@ export default function CustomerDashboard() {
                       <div>
                         <div
                           className={`tx-amount ${
-                            tx.dir === "out"
-                              ? "tx-amount-out"
-                              : "tx-amount-in"
+                            tx.dir === "out" ? "tx-amount-out" : "tx-amount-in"
                           }`}
                         >
                           {tx.dir === "out" ? "-" : "+"} ₹
-                          {Number(tx.amount).toLocaleString(
-                            "en-IN"
-                          )}
+                          {Number(tx.amount).toLocaleString("en-IN")}
                         </div>
 
                         <div
@@ -302,9 +288,7 @@ export default function CustomerDashboard() {
                             textAlign: "right",
                           }}
                         >
-                          {tx.createdAt
-                            ?.toDate?.()
-                            ?.toLocaleDateString() || ""}
+                          {tx.createdAt?.toDate?.()?.toLocaleDateString() || ""}
                         </div>
                       </div>
                     </div>

@@ -14,7 +14,7 @@ import {
 export const startHubListener = () => {
   const q = query(
     collection(hubDb, "transfers"),
-    where("status", "==", "pending")
+    where("status", "==", "pending"),
   );
 
   const unsubscribe = onSnapshot(q, async (snapshot) => {
@@ -33,8 +33,8 @@ export const startHubListener = () => {
       const receiverSnap = await getDocs(
         query(
           collection(privateDb, "accounts"),
-          where("accountNumber", "==", toAccount)
-        )
+          where("accountNumber", "==", toAccount),
+        ),
       );
 
       if (receiverSnap.empty) {
@@ -52,21 +52,21 @@ export const startHubListener = () => {
       await setDoc(
         doc(privateDb, "accounts", receiverDoc.id),
         { balance: Number(receiver.balance) + amt },
-        { merge: true }
+        { merge: true },
       );
 
       // ✅ UPDATE LOCAL TX
       await setDoc(
         doc(privateDb, "transactions", id),
         { status: "completed" },
-        { merge: true }
+        { merge: true },
       );
 
       // ✅ UPDATE HUB
       await setDoc(
         doc(hubDb, "transfers", id),
         { status: "completed" },
-        { merge: true }
+        { merge: true },
       );
 
       console.log("✅ Transfer completed:", amt, "→", toAccount);
