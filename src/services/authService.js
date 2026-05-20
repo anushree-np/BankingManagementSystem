@@ -6,11 +6,17 @@ import {
 } from "firebase/auth";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 
-/** Sign up a new user and create their Firestore user doc */
+/** SIGNUP */
 export const signup = async (email, password, name = "") => {
-  const cred = await createUserWithEmailAndPassword(privateAuth, email, password);
+  const cred = await createUserWithEmailAndPassword(
+    privateAuth,
+    email,
+    password
+  );
+
   const user = cred.user;
 
+  // 🔥 CREATE USER DOC (only here OR in Signup.jsx — not both)
   await setDoc(doc(privateDb, "users", user.uid), {
     email: user.email,
     name: name || email.split("@")[0],
@@ -22,22 +28,36 @@ export const signup = async (email, password, name = "") => {
   return cred;
 };
 
-/** Login: returns { user, userData } after checking role & status */
+/** LOGIN */
 export const login = async (email, password) => {
-  const cred = await signInWithEmailAndPassword(privateAuth, email, password);
+  const cred = await signInWithEmailAndPassword(
+    privateAuth,
+    email,
+    password
+  );
+
   const user = cred.user;
 
   const snap = await getDoc(doc(privateDb, "users", user.uid));
-  if (!snap.exists()) throw new Error("User record not found.");
+
+  if (!snap.exists()) {
+    throw new Error("User record not found");
+  }
 
   const userData = snap.data();
 
-  if (userData.status === "pending") {
-    throw new Error("Your account is pending admin approval.");
+  // 🔐 STATUS CHECK
+  if (userData.status !== "approved") {
+    throw new Error("Account not approved yet");
   }
 
-  return { user, userData };
+  return {
+    user,
+    userData,
+  };
 };
 
-/** Logout */
-export const logout = () => signOut(privateAuth);
+/** LOGOUT */
+export const logout = async () => {
+  return await signOut(privateAuth);
+};

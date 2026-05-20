@@ -5,8 +5,13 @@ import "./index.css";
 import App from "./App.jsx";
 import { startHubListener } from "./services/hubListener";
 
-// Start listening for interbank transfers from hub
-startHubListener();
+// 🔥 Prevent duplicate listener
+let hubStarted = false;
+
+if (!hubStarted) {
+  startHubListener();
+  hubStarted = true;
+}
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

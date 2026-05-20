@@ -1,4 +1,4 @@
-\import { useState } from "react";
+import { useState } from "react";
 import { login } from "../../services/authService";
 import { privateDb } from "../../firebase/firebasePrivate";
 import { doc, getDoc } from "firebase/firestore";
