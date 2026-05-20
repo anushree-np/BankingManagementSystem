@@ -1,11 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { privateAuth, privateDb } from "../../firebase/firebasePrivate";
-import {
-  collection,
-  getDocs,
-  setDoc,
-  doc,
-} from "firebase/firestore";
+import { collection, getDocs, setDoc, doc } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import { logout } from "../../services/authService";
 import "../../styles/dashboard.css";
@@ -47,8 +42,7 @@ export default function AdminDashboard() {
 
       all.sort(
         (a, b) =>
-          (b.createdAt?.toMillis?.() || 0) -
-          (a.createdAt?.toMillis?.() || 0)
+          (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0),
       );
 
       setTransactions(all);
@@ -78,7 +72,7 @@ export default function AdminDashboard() {
 
       // 🔥 Numeric Account Number (10 digits)
       const accountNumber = Math.floor(
-        1000000000 + Math.random() * 9000000000
+        1000000000 + Math.random() * 9000000000,
       ).toString();
 
       await setDoc(doc(privateDb, "accounts", user.id), {
@@ -197,6 +191,7 @@ export default function AdminDashboard() {
                 <p>{u.email}</p>
 
                 <button
+                  className="btn btn-primary btn-sm"
                   onClick={() => approveUser(u)}
                   disabled={approving === u.id}
                 >
@@ -214,7 +209,9 @@ export default function AdminDashboard() {
 
             {transactions.map((tx) => (
               <div key={tx.id}>
-                <p>{tx.from} → {tx.to}</p>
+                <p>
+                  {tx.from} → {tx.to}
+                </p>
                 <p>₹{tx.amount}</p>
                 <p>{tx.status}</p>
               </div>
