@@ -1,23 +1,46 @@
-import { useState } from "react";
+\import { useState } from "react";
 import { login } from "../../services/authService";
+import { privateDb } from "../../firebase/firebasePrivate";
+import { doc, getDoc } from "firebase/firestore";
 import "../../styles/auth.css";
 
 export default function Login({ onSwitch }) {
-  const [email,    setEmail]    = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error,    setError]    = useState("");
-  const [loading,  setLoading]  = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleLogin = async (e) => {
     e.preventDefault();
-    setError(""); setLoading(true);
+    setError("");
+    setLoading(true);
+
     try {
-      const { userData } = await login(email, password);
+      // 🔹 Firebase Auth login
+      const userCredential = await login(email, password);
+      const user = userCredential.user;
+
+      // 🔹 Fetch user data from Firestore
+      const userDoc = await getDoc(doc(privateDb, "users", user.uid));
+
+      if (!userDoc.exists()) {
+        throw new Error("User data not found");
+      }
+
+      const userData = userDoc.data();
+
+      // 🔹 Check approval
+      if (userData.status !== "approved") {
+        throw new Error("Account not approved yet");
+      }
+
+      // 🔹 Role-based redirect
       if (userData.role === "admin") {
         window.location.href = "/admin";
       } else {
         window.location.href = "/customer";
       }
+
     } catch (err) {
       setError(err.message || "Login failed.");
     } finally {
@@ -41,9 +64,6 @@ export default function Login({ onSwitch }) {
             every transaction — all in one place.
           </p>
         </div>
-
-        
-       
       </div>
 
       {/* ── Form ── */}

@@ -1,21 +1,38 @@
 import { useState } from "react";
 import { signup } from "../../services/authService";
+import { privateDb } from "../../firebase/firebasePrivate";
+import { doc, setDoc } from "firebase/firestore";
 import "../../styles/auth.css";
 
 export default function Signup({ onSwitch }) {
-  const [name,     setName]     = useState("");
-  const [email,    setEmail]    = useState("");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error,    setError]    = useState("");
-  const [success,  setSuccess]  = useState(false);
-  const [loading,  setLoading]  = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const handleSignup = async (e) => {
     e.preventDefault();
-    setError(""); setLoading(true);
+    setError("");
+    setLoading(true);
+
     try {
-      await signup(email, password, name);
+      // 🔹 Create user in Firebase Auth
+      const userCredential = await signup(email, password);
+      const user = userCredential.user;
+
+      // 🔥 CREATE USER IN FIRESTORE (CRITICAL)
+      await setDoc(doc(privateDb, "users", user.uid), {
+        name: name,
+        email: email,
+        role: "customer",
+        status: "pending",
+        createdAt: new Date(),
+      });
+
       setSuccess(true);
+
     } catch (err) {
       setError(err.message || "Signup failed.");
     } finally {
@@ -25,7 +42,7 @@ export default function Signup({ onSwitch }) {
 
   return (
     <div className="auth-root">
-      {/* ── Hero ── */}
+      {/* Hero */}
       <div className="auth-hero">
         <div className="hero-brand">
           <div className="hero-logo">🏦</div>
@@ -56,22 +73,28 @@ export default function Signup({ onSwitch }) {
         </div>
       </div>
 
-      {/* ── Form ── */}
+      {/* Form */}
       <div className="auth-form-panel">
         <div className="auth-form-inner">
           <div className="auth-heading">
             <h2>Create account</h2>
-            <p>Fill in your details to get started. An admin will approve your account.</p>
+            <p>
+              Fill in your details to get started. An admin will approve your account.
+            </p>
           </div>
 
-          {error   && <div className="alert alert-error">{error}</div>}
+          {error && <div className="alert alert-error">{error}</div>}
 
           {success ? (
             <div className="alert alert-success">
-              ✅ <strong>Registration successful!</strong><br/>
-              Your account is pending admin approval. You will be notified once approved.
-              <br/><br/>
-              <button className="btn btn-secondary btn-sm" onClick={onSwitch}>
+              <strong>Registration successful!</strong>
+              <br />
+              Your account is pending admin approval.
+              <br /><br />
+              <button
+                className="btn btn-secondary btn-sm"
+                onClick={onSwitch}
+              >
                 Back to Login
               </button>
             </div>
