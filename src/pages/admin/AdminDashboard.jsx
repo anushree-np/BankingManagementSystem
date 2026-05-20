@@ -11,7 +11,7 @@ import { logout } from "../../services/authService";
 import "../../styles/dashboard.css";
 
 const BANK_PREFIX = import.meta.env.VITE_IFSC_PREFIX || "ASBK";
-const BANK_NAME = "AS Bank";
+const BANK_NAME = import.meta.env.VITE_BANK_NAME || "AS Bank";
 
 export default function AdminDashboard() {
   const [users, setUsers] = useState([]);
@@ -21,7 +21,7 @@ export default function AdminDashboard() {
   const [tab, setTab] = useState("users");
   const [approving, setApproving] = useState(null);
 
-  // 🔹 Auth Guard
+  // 🔐 Auth Guard
   useEffect(() => {
     const unsub = onAuthStateChanged(privateAuth, (user) => {
       if (!user) {
@@ -33,13 +33,13 @@ export default function AdminDashboard() {
     return unsub;
   }, []);
 
-  // 🔹 Fetch Users
+  // 👥 Fetch Users
   const fetchUsers = useCallback(async () => {
     const snap = await getDocs(collection(privateDb, "users"));
     setUsers(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
   }, []);
 
-  // 🔹 Fetch Transactions
+  // 💸 Fetch Transactions
   const fetchTransactions = useCallback(async () => {
     try {
       const snap = await getDocs(collection(privateDb, "transactions"));
@@ -57,7 +57,6 @@ export default function AdminDashboard() {
     }
   }, []);
 
-  // 🔹 Initial Load
   useEffect(() => {
     (async () => {
       await fetchUsers();
@@ -66,26 +65,27 @@ export default function AdminDashboard() {
     })();
   }, [fetchUsers, fetchTransactions]);
 
-  // 🔥 APPROVE USER (UPDATED)
+  // ✅ APPROVE USER (NUMERIC ACCOUNT)
   const approveUser = async (user) => {
     setApproving(user.id);
 
     try {
-      // Update user
+      // Update user status
       await setDoc(doc(privateDb, "users", user.id), {
         ...user,
         status: "approved",
       });
 
-      // Create account
-      const accountNumber =
-        BANK_PREFIX + Math.floor(10000 + Math.random() * 90000);
+      // 🔥 Numeric Account Number (10 digits)
+      const accountNumber = Math.floor(
+        1000000000 + Math.random() * 9000000000
+      ).toString();
 
       await setDoc(doc(privateDb, "accounts", user.id), {
         userId: user.id,
         accountNumber: accountNumber,
-        bankName: BANK_NAME,        // ✅ added
-        ifscPrefix: BANK_PREFIX,    // ✅ added
+        bankName: BANK_NAME,
+        ifscPrefix: BANK_PREFIX,
         balance: 1000,
         status: "active",
         createdAt: new Date(),
@@ -122,7 +122,7 @@ export default function AdminDashboard() {
       <nav className="topnav">
         <div className="topnav-brand">
           <div className="topnav-logo">🏦</div>
-          AS Bank
+          {BANK_NAME}
         </div>
 
         <div className="topnav-actions">
@@ -144,40 +144,34 @@ export default function AdminDashboard() {
         {/* HEADER */}
         <div className="dashboard-greeting">
           <h1>Admin Dashboard</h1>
-          <p>Manage users, approve accounts, and monitor transactions.</p>
+          <p>Manage users and transactions</p>
         </div>
 
         {/* STATS */}
         <div className="stats-row">
           <div className="stat-card">
-            <div className="stat-icon stat-icon-ocean">👥</div>
             <div className="stat-label">Total Users</div>
             <div className="stat-value">{users.length}</div>
           </div>
 
           <div className="stat-card">
-            <div className="stat-icon stat-icon-walnut">⏳</div>
             <div className="stat-label">Pending</div>
-            <div className="stat-value" style={{ color: "#c0392b" }}>
-              {pending.length}
-            </div>
+            <div className="stat-value">{pending.length}</div>
           </div>
 
           <div className="stat-card">
-            <div className="stat-icon stat-icon-sky">✅</div>
             <div className="stat-label">Approved</div>
             <div className="stat-value">{approved.length}</div>
           </div>
 
           <div className="stat-card">
-            <div className="stat-icon stat-icon-ocean">💸</div>
             <div className="stat-label">Transactions</div>
             <div className="stat-value">{transactions.length}</div>
           </div>
         </div>
 
-        {/* TAB SWITCH */}
-        <div style={{ display: "flex", gap: 12 }}>
+        {/* TAB */}
+        <div style={{ display: "flex", gap: 10 }}>
           <button
             className={`btn ${tab === "users" ? "btn-primary" : "btn-secondary"}`}
             onClick={() => setTab("users")}
@@ -196,10 +190,11 @@ export default function AdminDashboard() {
         {/* USERS */}
         {tab === "users" && (
           <>
+            <h3>Pending Users</h3>
+
             {pending.map((u) => (
               <div key={u.id}>
                 <p>{u.email}</p>
-                <p>{u.status}</p>
 
                 <button
                   onClick={() => approveUser(u)}
@@ -215,6 +210,8 @@ export default function AdminDashboard() {
         {/* TRANSACTIONS */}
         {tab === "txns" && (
           <>
+            <h3>Transactions</h3>
+
             {transactions.map((tx) => (
               <div key={tx.id}>
                 <p>{tx.from} → {tx.to}</p>

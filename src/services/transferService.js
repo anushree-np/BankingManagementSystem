@@ -10,14 +10,15 @@ import {
 } from "firebase/firestore";
 
 const OWN_PREFIX = import.meta.env.VITE_IFSC_PREFIX || "ASBK";
-const BANK_NAME = import.meta.env.VITE_BANK_NAME || "AS Bank";
 
-/** Find account by accountNumber */
+/** 🔍 Find account by account number */
 const findAccount = async (accountNumber) => {
+  const acc = accountNumber.toString().trim();
+
   const snap = await getDocs(
     query(
       collection(privateDb, "accounts"),
-      where("accountNumber", "==", accountNumber)
+      where("accountNumber", "==", acc)
     )
   );
 
@@ -29,55 +30,55 @@ const findAccount = async (accountNumber) => {
   };
 };
 
-/** INTRA BANK */
+/** 🏦 INTRA BANK TRANSFER */
 export const intraTransfer = async (
   senderUid,
   toAccountNumber,
   amount
 ) => {
   const amt = Number(amount);
+  const toAcc = toAccountNumber.toString().trim();
 
-  if (!amt || amt <= 0) throw new Error("Enter a valid amount.");
+  if (!amt || amt <= 0) throw new Error("Invalid amount");
 
-  // Sender
   const senderSnap = await getDocs(
     query(collection(privateDb, "accounts"), where("userId", "==", senderUid))
   );
 
-  if (senderSnap.empty) throw new Error("Sender account not found.");
+  if (senderSnap.empty) throw new Error("Sender not found");
 
   const senderDoc = senderSnap.docs[0];
   const sender = senderDoc.data();
 
-  if (sender.accountNumber === toAccountNumber)
-    throw new Error("Cannot transfer to yourself.");
+  if (sender.accountNumber === toAcc)
+    throw new Error("Cannot transfer to yourself");
 
   if (Number(sender.balance) < amt)
-    throw new Error("Insufficient balance.");
+    throw new Error("Insufficient balance");
 
-  // Receiver
-  const receiver = await findAccount(toAccountNumber);
+  const receiver = await findAccount(toAcc);
+  if (!receiver) throw new Error("Receiver not found");
 
-  if (!receiver) throw new Error("Receiver account not found.");
+  const txId = "TX" + Date.now();
 
-  const txId = `TX${Date.now()}`;
+  // 🔥 Deduct sender
+  await setDoc(
+    doc(privateDb, "accounts", senderDoc.id),
+    { balance: Number(sender.balance) - amt },
+    { merge: true }
+  );
 
-  // Deduct sender
-  await setDoc(doc(privateDb, "accounts", senderDoc.id), {
-    ...sender,
-    balance: Number(sender.balance) - amt,
-  });
+  // 🔥 Credit receiver
+  await setDoc(
+    doc(privateDb, "accounts", receiver.docId),
+    { balance: Number(receiver.data.balance) + amt },
+    { merge: true }
+  );
 
-  // Credit receiver
-  await setDoc(doc(privateDb, "accounts", receiver.docId), {
-    ...receiver.data,
-    balance: Number(receiver.data.balance) + amt,
-  });
-
-  // Save transaction
+  // 🧾 Save transaction
   await setDoc(doc(privateDb, "transactions", txId), {
     from: sender.accountNumber,
-    to: toAccountNumber,
+    to: toAcc,
     amount: amt,
     type: "intra",
     status: "completed",
@@ -90,56 +91,59 @@ export const intraTransfer = async (
   };
 };
 
-/** INTERBANK */
+/** 🌐 INTERBANK TRANSFER */
 export const interbankTransfer = async (
   senderUid,
   toAccountNumber,
   amount,
-  bankName // ✅ IMPORTANT
+  ifscPrefix
 ) => {
   const amt = Number(amount);
+  const toAcc = toAccountNumber.toString().trim();
+  const ifsc = ifscPrefix?.toUpperCase();
 
-  if (!amt || amt <= 0) throw new Error("Enter a valid amount.");
+  if (!amt || amt <= 0) throw new Error("Invalid amount");
+  if (!ifsc) throw new Error("IFSC is required");
 
-  // Sender
   const senderSnap = await getDocs(
     query(collection(privateDb, "accounts"), where("userId", "==", senderUid))
   );
 
-  if (senderSnap.empty) throw new Error("Sender account not found.");
+  if (senderSnap.empty) throw new Error("Sender not found");
 
   const senderDoc = senderSnap.docs[0];
   const sender = senderDoc.data();
 
-  if (sender.accountNumber === toAccountNumber)
-    throw new Error("Cannot transfer to yourself.");
+  if (sender.accountNumber === toAcc)
+    throw new Error("Cannot transfer to yourself");
 
   if (Number(sender.balance) < amt)
-    throw new Error("Insufficient balance.");
+    throw new Error("Insufficient balance");
 
-  const hubId = `HUB${Date.now()}`;
+  const hubId = "HUB" + Date.now();
 
-  // Deduct sender
-  await setDoc(doc(privateDb, "accounts", senderDoc.id), {
-    ...sender,
-    balance: Number(sender.balance) - amt,
-  });
+  // 🔥 Deduct sender
+  await setDoc(
+    doc(privateDb, "accounts", senderDoc.id),
+    { balance: Number(sender.balance) - amt },
+    { merge: true }
+  );
 
-  // Write to HUB
+  // 🔥 Send to HUB
   await setDoc(doc(hubDb, "transfers", hubId), {
-    fromBank: sender.ifscPrefix || OWN_PREFIX, // ✅ FIXED
     fromAccount: sender.accountNumber,
-    toAccount: toAccountNumber,
-    toBank: bankName || "External Bank", // ✅ USE INPUT
+    fromBank: sender.ifscPrefix || OWN_PREFIX,
+    toAccount: toAcc,
+    toBank: ifsc,
     amount: amt,
     status: "pending",
     createdAt: new Date(),
   });
 
-  // Local transaction
+  // 🧾 Save local transaction
   await setDoc(doc(privateDb, "transactions", hubId), {
     from: sender.accountNumber,
-    to: toAccountNumber,
+    to: toAcc,
     amount: amt,
     type: "inter",
     status: "pending",
@@ -152,25 +156,25 @@ export const interbankTransfer = async (
   };
 };
 
-/** MAIN HANDLER */
+/** 🎯 MAIN HANDLER */
 export const handleTransfer = async (
   senderUid,
   toAccountNumber,
   amount,
-  bankName
+  ifscPrefix
 ) => {
-  const prefix = toAccountNumber
-    .slice(0, OWN_PREFIX.length)
-    .toUpperCase();
+  const ifsc = ifscPrefix?.toUpperCase();
 
-  if (prefix === OWN_PREFIX.toUpperCase()) {
+  if (!ifsc) throw new Error("IFSC is required");
+
+  if (ifsc === OWN_PREFIX) {
     return intraTransfer(senderUid, toAccountNumber, amount);
-  } else {
-    return interbankTransfer(
-      senderUid,
-      toAccountNumber,
-      amount,
-      bankName
-    );
   }
+
+  return interbankTransfer(
+    senderUid,
+    toAccountNumber,
+    amount,
+    ifsc
+  );
 };

@@ -11,8 +11,6 @@ import {
   getDoc,
 } from "firebase/firestore";
 
-const OWN_PREFIX = import.meta.env.VITE_IFSC_PREFIX || "ASBK";
-
 export const startHubListener = () => {
   const q = query(
     collection(hubDb, "transfers"),
@@ -22,25 +20,16 @@ export const startHubListener = () => {
   const unsubscribe = onSnapshot(q, async (snapshot) => {
     for (const transferDoc of snapshot.docs) {
       const transfer = transferDoc.data();
-      const transferId = transferDoc.id;
+      const id = transferDoc.id;
 
-      const toAccount = transfer.toAccount?.toUpperCase();
-
-      // 🔒 Skip invalid
+      const toAccount = transfer.toAccount?.toString();
       if (!toAccount) continue;
 
-      // 🔒 Only process this bank
-      if (!toAccount.startsWith(OWN_PREFIX.toUpperCase())) {
-        continue;
-      }
+      // ✅ prevent duplicate processing
+      const existing = await getDoc(doc(privateDb, "transactions", id));
+      if (existing.exists() && existing.data().status === "completed") continue;
 
-      // 🔒 Check if already processed (VERY IMPORTANT)
-      const existingTxn = await getDoc(
-        doc(privateDb, "transactions", transferId)
-      );
-      if (existingTxn.exists()) continue;
-
-      // 🔍 Find receiver
+      // ✅ find receiver in YOUR DB
       const receiverSnap = await getDocs(
         query(
           collection(privateDb, "accounts"),
@@ -48,39 +37,39 @@ export const startHubListener = () => {
         )
       );
 
-      if (receiverSnap.empty) continue;
+      if (receiverSnap.empty) {
+        console.log("Receiver not found in this bank:", toAccount);
+        continue;
+      }
 
       const receiverDoc = receiverSnap.docs[0];
       const receiver = receiverDoc.data();
 
-      const amount = Number(transfer.amount || 0);
-      if (amount <= 0) continue;
+      const amt = Number(transfer.amount || 0);
+      if (amt <= 0) continue;
 
-      // 💰 Credit receiver
-      await setDoc(doc(privateDb, "accounts", receiverDoc.id), {
-        ...receiver,
-        balance: Number(receiver.balance) + amount,
-      });
-
-      // 🧾 Save transaction
-      await setDoc(doc(privateDb, "transactions", transferId), {
-        from: transfer.fromAccount || transfer.fromBank,
-        to: toAccount,
-        amount: amount,
-        type: "inter",
-        status: "completed",
-        createdAt: new Date(),
-      });
-
-      // ✅ Mark completed in hub
-      await setDoc(doc(hubDb, "transfers", transferId), {
-        ...transfer,
-        status: "completed",
-      });
-
-      console.info(
-        `[HubListener] Credited ₹${amount} → ${toAccount}`
+      // ✅ CREDIT
+      await setDoc(
+        doc(privateDb, "accounts", receiverDoc.id),
+        { balance: Number(receiver.balance) + amt },
+        { merge: true }
       );
+
+      // ✅ UPDATE LOCAL TX
+      await setDoc(
+        doc(privateDb, "transactions", id),
+        { status: "completed" },
+        { merge: true }
+      );
+
+      // ✅ UPDATE HUB
+      await setDoc(
+        doc(hubDb, "transfers", id),
+        { status: "completed" },
+        { merge: true }
+      );
+
+      console.log("✅ Transfer completed:", amt, "→", toAccount);
     }
   });
 
