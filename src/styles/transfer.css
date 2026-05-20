@@ -1,0 +1,83 @@
+/*  Transfer Form  */
+.transfer-card {
+  background: white;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(181,210,230,0.5);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.transfer-card-header {
+  background: linear-gradient(90deg, var(--cream) 0%, rgba(181,210,230,0.3) 100%);
+  padding: 20px 24px;
+  border-bottom: 1px solid rgba(181,210,230,0.4);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.transfer-card-header h3 {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  color: var(--ocean);
+}
+
+.transfer-type-tabs {
+  display: flex;
+  gap: 0;
+  background: rgba(181,210,230,0.25);
+  border-radius: var(--radius-md);
+  padding: 3px;
+  margin: 0 24px 24px;
+}
+.transfer-tab {
+  flex: 1;
+  padding: 9px 0;
+  border: none;
+  background: transparent;
+  border-radius: calc(var(--radius-md) - 3px);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition);
+  color: var(--text-muted);
+}
+.transfer-tab.active {
+  background: white;
+  color: var(--ocean);
+  box-shadow: var(--shadow-sm);
+  font-weight: 600;
+}
+
+.transfer-fields {
+  padding: 0 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.transfer-note {
+  background: rgba(181,210,230,0.2);
+  border: 1px solid rgba(181,210,230,0.5);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  font-size: 0.82rem;
+  color: var(--ocean);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.transfer-success {
+  margin: 0 24px 24px;
+  padding: 16px;
+  background: #e8f6ef;
+  border-radius: var(--radius-md);
+  border-left: 3px solid #1e8449;
+  color: #1e8449;
+  font-size: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.transfer-success strong { font-size: 1rem; }
