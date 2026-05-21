@@ -1,8 +1,10 @@
+
 {
   "name": "as-bank",
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "homepage": "https://anushree-np.github.io/BankingManagementSystem/",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
